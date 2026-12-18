@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://scramers.github.io/tokenguard/sitemap.xml

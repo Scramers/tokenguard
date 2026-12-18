@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Claude Code Cost Calculator (2026) — Daily/Monthly Cost &amp; Prompt Cache Simulator | TokenGuard</title>
+  <meta name="description" content="Free Claude Code cost calculator: estimate daily and monthly Claude Code spend for Opus 5.5, Sonnet 5.5, Haiku 4.5 and Sonnet 4.5, and simulate prompt cache hit-rate savings. 100% client-side." />
+  <meta name="keywords" content="claude code cost calculator, claude code pricing, claude code monthly cost, prompt cache hit rate, anthropic prompt caching cost" />
+  <link rel="canonical" href="https://scramers.github.io/tokenguard/claude-code-cost-calculator.html" />
+  <meta property="og:title" content="Claude Code Cost Calculator &amp; Prompt Cache Hit-Rate Simulator (2026)" />
+  <meta property="og:description" content="Estimate daily and monthly Claude Code cost and see the monthly USD you lose to prompt-cache misses." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://scramers.github.io/tokenguard/claude-code-cost-calculator.html" />
+  <meta property="og:site_name" content="TokenGuard" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Claude Code Cost Calculator &amp; Prompt Cache Hit-Rate Simulator (2026)" />
+  <meta name="twitter:description" content="Estimate daily and monthly Claude Code cost and see the monthly USD you lose to prompt-cache misses." />
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Claude Code Cost Calculator",
+  "url": "https://scramers.github.io/tokenguard/claude-code-cost-calculator.html",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any (web browser)",
+  "browserRequirements": "Requires JavaScript",
+  "isAccessibleForFree": true,
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "description": "Interactive, client-side Claude Code daily/monthly cost calculator and prompt-cache hit-rate simulator.",
+  "publisher": {
+    "@type": "Organization",
+    "name": "TokenGuard",
+    "url": "https://scramers.github.io/tokenguard/"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "How much does Claude Code cost per month?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "It depends on turns per day, context size, output length, model and cache hit rate. With the default settings on this page (80 turns/day, 25,000 context tokens, 60% cache hits, Sonnet 5.5) the simulator shows the monthly API cost for one developer; API usage is billed per token, while subscription plans are a flat monthly fee."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What is a good prompt cache hit rate for Claude Code?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Because Claude Code replays the same system prompt, CLAUDE.md and tool schemas on every turn, well-behaved sessions often reach 80–90% or more cache reads. If your measured hit rate is well below that, look for changing content at the top of the prompt, long idle gaps, or frequent edits to always-loaded files."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How much cheaper are cached input tokens?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Cached reads are priced far below normal input. On Claude Sonnet 5.5, input is $2.00 per million tokens and a cache read is $0.10; on Claude Opus 5.5, input is $4.00 and a cache read is $0.20 (pricing verified Dec 18, 2026)."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Which Claude model is cheapest for Claude Code?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Per token, Claude Haiku 5.5 and Haiku 4.5 are the cheapest, Sonnet 5.5 is the balanced option, and Opus 5.5 is the most expensive of the Claude 5.5 family. The comparison bars on this page recompute the monthly cost of the same workload for each Claude model."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is my Claude Code usage data uploaded?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. This calculator runs entirely in your browser, and the open-source TokenGuard CLI audits local ~/.claude/projects logs offline."
+      }
+    }
+  ]
+}
+  </script>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #121826;
+      --surface-2: #182133;
+      --border: #26334d;
+      --text: #e6edf7;
+      --muted: #93a4bf;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --red: #f87171;
+      --radius: 12px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: radial-gradient(circle at 15% 0%, #152238 0%, var(--bg) 50%);
+      color: var(--text);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+
+    /* Top Nav */
+    header {
+      border-bottom: 1px solid var(--border);
+      background: rgba(11, 15, 23, 0.85);
+      backdrop-filter: blur(8px);
+      position: sticky; top: 0; z-index: 20;
+    }
+    .nav {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 60px; gap: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.05rem; color: var(--text); }
+    .brand-badge {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #06101d; font-family: var(--mono); font-weight: 800; font-size: 0.78rem;
+      padding: 4px 8px; border-radius: 6px;
+    }
+    .nav-links { display: flex; gap: 18px; align-items: center; font-size: 0.9rem; }
+    .nav-links a { color: var(--muted); }
+    .nav-links a:hover { color: var(--text); text-decoration: none; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 9px 15px; border-radius: 8px; font-weight: 600; font-size: 0.88rem;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      cursor: pointer; transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    }
+    .btn:hover { border-color: var(--accent); text-decoration: none; }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      border-color: transparent; color: #fff;
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+
+    /* Hero */
+    .hero { padding: 44px 0 28px; text-align: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 0.8rem; color: var(--green); background: rgba(52, 211, 153, 0.1);
+      border: 1px solid rgba(52, 211, 153, 0.28); padding: 4px 12px; border-radius: 999px;
+      margin-bottom: 14px; font-family: var(--mono);
+    }
+    h1 {
+      margin: 0 auto 12px; max-width: 820px;
+      font-size: clamp(1.85rem, 4vw, 2.75rem); line-height: 1.15; letter-spacing: -0.025em;
+    }
+    .hero p { margin: 0 auto 22px; max-width: 680px; color: var(--muted); font-size: 1.02rem; }
+    .tabs {
+      display: inline-flex; background: var(--surface); border: 1px solid var(--border);
+      padding: 4px; border-radius: 10px; gap: 4px; margin-bottom: 10px;
+    }
+    .tab-btn {
+      padding: 9px 18px; border-radius: 7px; border: none; background: transparent;
+      color: var(--muted); font-weight: 600; font-size: 0.9rem; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--surface-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--border); }
+
+    /* Cards & Layout */
+    .panel { display: none; padding: 14px 0 36px; }
+    .panel.active { display: block; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.15fr; gap: 20px; align-items: start; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px;
+    }
+    .card h2 { margin: 0 0 14px; font-size: 1.1rem; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .field { margin-bottom: 14px; }
+    .field label {
+      display: flex; justify-content: space-between; font-size: 0.85rem;
+      color: var(--muted); margin-bottom: 6px; font-weight: 500;
+    }
+    .field label span.val { color: var(--accent); font-family: var(--mono); font-weight: 700; }
+    select, input[type="number"], textarea {
+      width: 100%; background: var(--bg); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px;
+      font-size: 0.92rem; font-family: var(--sans);
+    }
+    textarea { font-family: var(--mono); font-size: 0.82rem; min-height: 210px; resize: vertical; line-height: 1.45; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    /* KPI Strip */
+    .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
+    .kpi {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 14px;
+    }
+    .kpi .label { font-size: 0.76rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi .num { font-size: 1.45rem; font-weight: 800; font-family: var(--mono); margin-top: 4px; }
+    .kpi .sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    .num.green { color: var(--green); }
+    .num.amber { color: var(--amber); }
+    .num.accent { color: var(--accent); }
+    .num.red { color: var(--red); }
+
+    /* Comparison Bars */
+    .bar-list { display: flex; flex-direction: column; gap: 10px; }
+    .bar-item { display: grid; grid-template-columns: 148px 1fr 82px; gap: 10px; align-items: center; font-size: 0.84rem; }
+    .bar-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+    .bar-name.selected { color: var(--accent); font-weight: 700; }
+    .bar-track { height: 11px; background: var(--bg); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 999px; transition: width 0.2s; }
+    .bar-fill.selected { background: linear-gradient(90deg, var(--green), var(--accent)); }
+    .bar-cost { text-align: right; font-family: var(--mono); font-weight: 600; }
+
+    /* Dropzone & Findings */
+    .dropzone {
+      border: 1.5px dashed var(--border); border-radius: 10px; padding: 12px;
+      text-align: center; font-size: 0.84rem; color: var(--muted); margin-bottom: 12px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .dropzone.drag { border-color: var(--accent); background: rgba(56, 189, 248, 0.08); color: var(--text); }
+    .sample-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .finding-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+    .finding {
+      background: var(--bg); border: 1px solid var(--border); border-left: 3px solid var(--accent);
+      border-radius: 8px; padding: 11px 13px; font-size: 0.86rem;
+    }
+    .finding.warn { border-left-color: var(--amber); }
+    .finding.high { border-left-color: var(--red); }
+    .finding.ok { border-left-color: var(--green); }
+    .finding-head { display: flex; justify-content: space-between; font-weight: 700; gap: 8px; margin-bottom: 3px; }
+    .mono { font-family: var(--mono); }
+
+    /* CLI & Pro CTA */
+    .cta-grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 20px; margin: 18px 0 40px; }
+    pre.code {
+      background: #070b12; border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px; overflow-x: auto; font-family: var(--mono); font-size: 0.82rem;
+      color: #c7d6ec; margin: 10px 0 14px;
+    }
+    .pro-list { margin: 10px 0 16px; padding-left: 18px; color: var(--muted); font-size: 0.9rem; }
+    .pro-list li { margin-bottom: 6px; }
+
+    /* FAQ */
+    .faq { padding: 12px 0 56px; }
+    .faq h2 { font-size: 1.35rem; margin: 0 0 16px; }
+    .faq-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .faq-item { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+    .faq-item h3 { margin: 0 0 6px; font-size: 0.98rem; color: var(--text); }
+    .faq-item p { margin: 0; font-size: 0.87rem; color: var(--muted); }
+
+    footer {
+      border-top: 1px solid var(--border); padding: 24px 0 36px;
+      color: var(--muted); font-size: 0.84rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+
+    @media (max-width: 860px) {
+      .grid-2, .cta-grid, .faq-grid { grid-template-columns: 1fr; }
+      .kpis { grid-template-columns: 1fr; }
+      .nav-links a.hide-sm { display: none; }
+      .bar-item { grid-template-columns: 118px 1fr 70px; }
+    }
+  
+    /* SEO page additions */
+    .nav-links a.current { color: var(--text); font-weight: 600; }
+    .nav-links a.btn { color: var(--text); }
+    .guide { padding: 8px 0 12px; }
+    .guide h2 { font-size: 1.35rem; margin: 26px 0 10px; }
+    .guide h3 { font-size: 1.02rem; margin: 18px 0 6px; }
+    .guide p, .guide li { color: var(--muted); font-size: 0.93rem; }
+    .guide strong { color: var(--text); }
+    .guide code { font-family: var(--mono); font-size: 0.86em; color: var(--text); }
+    .related { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 8px 0 30px; }
+    .related a.card { display: block; color: var(--text); }
+    .related a.card:hover { border-color: var(--accent); text-decoration: none; }
+    .related .r-title { font-weight: 700; margin-bottom: 4px; }
+    .related .r-desc { color: var(--muted); font-size: 0.85rem; }
+    table.bench { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    table.bench th, table.bench td { padding: 8px 8px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+    table.bench th { color: var(--muted); font-weight: 600; font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.03em; cursor: pointer; }
+    table.bench th.sorted { color: var(--accent); }
+    table.bench td.l, table.bench th.l { text-align: left; }
+    table.bench td.mono { font-family: var(--mono); }
+    table.bench tr.top td { background: rgba(52, 211, 153, 0.07); }
+    .table-scroll { overflow-x: auto; }
+    .rank { display: inline-block; min-width: 22px; font-family: var(--mono); color: var(--muted); }
+    .tag { font-size: 0.72rem; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); margin-left: 6px; }
+    .seg { display: inline-flex; background: var(--bg); border: 1px solid var(--border); padding: 3px; border-radius: 8px; gap: 3px; }
+    .seg button { padding: 6px 11px; border-radius: 6px; border: none; background: transparent; color: var(--muted); font-weight: 600; font-size: 0.82rem; cursor: pointer; }
+    .seg button.active { background: var(--surface-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--border); }
+    .note { font-size: 0.8rem; color: var(--muted); margin-top: 6px; }
+    .srclist { margin: 8px 0 0; padding-left: 18px; }
+    .srclist li { margin-bottom: 4px; }
+    @media (max-width: 860px) {
+      .related { grid-template-columns: 1fr; }
+      header .nav { height: auto; min-height: 56px; flex-wrap: wrap; padding: 10px 0; gap: 8px 14px; }
+      .nav-links { flex-wrap: wrap; gap: 8px 14px; font-size: 0.84rem; }
+      .nav-links a.hide-sm { display: inline; }
+    }
+
+    .grid-2 > *, .cta-grid > *, .kpis > * { min-width: 0; }
+    pre.code { max-width: 100%; }
+
+    .finding-head { flex-wrap: wrap; }
+    .finding-head > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+    .finding-head > span.mono { white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="./">
+        <span class="brand-badge">TG</span>
+        <span>TokenGuard</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="./">Calculator</a>
+        <a href="./claude-code-cost-calculator.html" class="current" aria-current="page">Claude Code Cost</a>
+        <a href="./cursor-mcp-bloat-audit.html">Cursor &amp; MCP Bloat</a>
+        <a href="./codex-vs-claude-code-pricing.html">Model Benchmark</a>
+        <a href="https://github.com/Scramers/tokenguard" target="_blank" rel="noopener">GitHub</a>
+        <a href="#pro" class="btn">Pro Kit ($19)</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero" id="tool">
+      <div class="pill">Verified Dec 2026 Anthropic Pricing · 100% Client-Side · Zero Sign-Up</div>
+      <h1>Claude Code Cost Calculator &amp; Prompt Cache Hit-Rate Simulator</h1>
+      <p>
+        Estimate your <strong>daily and monthly Claude Code cost</strong> for Claude Opus 5.5, Sonnet 5.5, Haiku 4.5 and Sonnet 4.5 —
+        and see exactly how many USD per month you lose to prompt-cache misses.
+      </p>
+    </section>
+
+    <section class="panel active" id="claude-sim">
+      <div class="grid-2">
+        <div class="card">
+          <h2>
+            <span>Your Claude Code Workload</span>
+            <button class="btn" id="btn-share" type="button" onclick="copyShareLink()">Copy Share Link</button>
+          </h2>
+          <div class="field">
+            <label for="cc-model">Claude Model</label>
+            <select id="cc-model" onchange="simulate()"></select>
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label for="cc-turns">Turns / Dev / Day <span class="val" id="v-turns">80</span></label>
+              <input id="cc-turns" type="range" min="10" max="500" step="5" value="80" oninput="simulate()" />
+            </div>
+            <div class="field">
+              <label for="cc-team">Developers <span class="val" id="v-team">1</span></label>
+              <input id="cc-team" type="range" min="1" max="100" step="1" value="1" oninput="simulate()" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="cc-ctx">Context Size: System Prompt + CLAUDE.md + MCP + History (tokens / turn) <span class="val" id="v-ctx">25,000</span></label>
+            <input id="cc-ctx" type="range" min="2000" max="200000" step="1000" value="25000" oninput="simulate()" />
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label for="cc-user">Fresh Input / Diff Tokens per Turn <span class="val" id="v-user">2,000</span></label>
+              <input id="cc-user" type="range" min="0" max="20000" step="250" value="2000" oninput="simulate()" />
+            </div>
+            <div class="field">
+              <label for="cc-out">Output Tokens / Turn <span class="val" id="v-out">1,200</span></label>
+              <input id="cc-out" type="range" min="100" max="16000" step="100" value="1200" oninput="simulate()" />
+            </div>
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label for="cc-cache">Current Prompt Cache Hit Rate <span class="val" id="v-cache">60%</span></label>
+              <input id="cc-cache" type="range" min="0" max="95" step="5" value="60" oninput="simulate()" />
+            </div>
+            <div class="field">
+              <label for="cc-target">Target Cache Hit Rate After Fixing Misses <span class="val" id="v-target">90%</span></label>
+              <input id="cc-target" type="range" min="0" max="95" step="5" value="90" oninput="simulate()" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="cc-days">Workdays / Month <span class="val" id="v-days">22</span></label>
+            <input id="cc-days" type="range" min="10" max="31" step="1" value="22" oninput="simulate()" />
+          </div>
+          <div class="note">
+            <span class="mono" id="v-monthly-turns">1,760</span> total turns / month. Cache reads use each model&#39;s cached-input price; up to 10% of uncached context is billed as a cache write. Anthropic API pricing verified Dec 18, 2026.
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>
+            <span>Claude Code Cost Results</span>
+            <span class="mono" id="cc-rates" style="font-size:0.78rem;color:var(--muted);"></span>
+          </h2>
+          <div class="kpis">
+            <div class="kpi">
+              <div class="label">Daily Cost</div>
+              <div class="num accent" id="k-daily">$0.00</div>
+              <div class="sub" id="k-daily-sub">at current cache hit rate</div>
+            </div>
+            <div class="kpi">
+              <div class="label">Monthly Cost</div>
+              <div class="num green" id="k-monthly">$0.00</div>
+              <div class="sub" id="k-per-dev">$0.00 / dev / mo</div>
+            </div>
+            <div class="kpi">
+              <div class="label">Monthly Savings from Fixing Cache Misses</div>
+              <div class="num amber" id="k-fix">$0.00</div>
+              <div class="sub" id="k-fix-sub">vs. target hit rate</div>
+            </div>
+          </div>
+          <div class="kpis">
+            <div class="kpi">
+              <div class="label">Monthly, No Cache (0%)</div>
+              <div class="num red" id="k-nocache">$0.00</div>
+              <div class="sub">Everything at full input rate</div>
+            </div>
+            <div class="kpi">
+              <div class="label">Monthly at Target Hit Rate</div>
+              <div class="num green" id="k-target">$0.00</div>
+              <div class="sub" id="k-target-sub">after fixes</div>
+            </div>
+            <div class="kpi">
+              <div class="label">Cost per Turn</div>
+              <div class="num" id="k-turn">$0.0000</div>
+              <div class="sub" id="k-turn-sub">at current hit rate</div>
+            </div>
+          </div>
+          <div style="font-size:0.84rem;color:var(--muted);margin-bottom:10px;font-weight:600;">
+            Same Workload on Each Claude Model (monthly, current cache hit rate)
+          </div>
+          <div class="bar-list" id="cc-bars"></div>
+          <div class="finding-list" id="cc-advice"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="guide" id="guide">
+      <h2>How Claude Code pricing actually works</h2>
+      <p>
+        Claude Code is an agent: every turn re-sends the system prompt, your <code>CLAUDE.md</code>, MCP tool schemas and the growing
+        conversation history. That repeated prefix is exactly what Anthropic&#39;s <strong>prompt caching</strong> is designed for.
+        A cached read costs a fraction of a normal input token (for example $0.10 vs $2.00 per million tokens on Sonnet 5.5), so the
+        <strong>cache hit rate</strong> is usually the single biggest lever on a Claude Code bill.
+      </p>
+      <h3>Why cache misses happen</h3>
+      <ul>
+        <li><strong>Changing content at the top of the prompt</strong> — timestamps, random IDs or reordered tool lists invalidate the cached prefix for every later turn.</li>
+        <li><strong>Idle gaps longer than the cache lifetime</strong> — stepping away from a session means the next turn re-writes the cache.</li>
+        <li><strong>Frequently edited <code>CLAUDE.md</code> or MCP configs</strong> — each edit changes the prefix and forces a rewrite.</li>
+        <li><strong>Switching models mid-session</strong> — caches are per model, so the new model starts cold.</li>
+      </ul>
+      <h3>Measure your real hit rate from local logs</h3>
+      <p>
+        Claude Code writes per-session usage to <code>~/.claude/projects/**/*.jsonl</code>, including cache read and cache creation tokens.
+        The free TokenGuard CLI reads those logs offline:
+      </p>
+      <pre class="code">pip install tokenguard
+tokenguard logs                         # auto-discovers ~/.claude/projects &amp; ~/.codex/sessions
+tokenguard logs --budget-limit 250.00   # exit code 2 if spend exceeds $250</pre>
+      <p>Then set the <em>Current Prompt Cache Hit Rate</em> slider above to the value you measured, and compare with the target.</p>
+    </section>
+
+    <!-- CLI + PRO KIT CTA -->
+    <section class="cta-grid" id="cli">
+      <div class="card">
+        <h2><span>Go Deeper with the Free MIT CLI</span></h2>
+        <p style="color:var(--muted);margin:0 0 8px;font-size:0.9rem;">Zero third-party dependencies (Python 3.9+ stdlib). Reads your local Claude Code session logs to show real spend, cache reads and cache-miss waste.</p>
+        <pre class="code">pip install tokenguard
+tokenguard logs                         # auto-discovers ~/.claude/projects &amp; ~/.codex/sessions
+tokenguard logs ./usage_export.csv      # or any CSV / JSONL export
+tokenguard logs --budget-limit 250.00   # exit code 2 if spend exceeds $250</pre>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <a class="btn btn-primary" href="https://github.com/Scramers/tokenguard" target="_blank" rel="noopener">View MIT Repo on GitHub</a>
+          <a class="btn" href="./">Open the Main Calculator</a>
+        </div>
+      </div>
+      <div class="card" id="pro">
+        <h2><span>TokenGuard Pro Kit</span><span class="mono" style="color:var(--green);">$19 Solo / $49 Team</span></h2>
+        <p style="color:var(--muted);margin:0 0 8px;font-size:0.9rem;">One-time purchase. Self-hosted automation pack that plugs into the open-source CLI:</p>
+        <ul class="pro-list">
+          <li><strong>GitHub Action PR Cost-Gate</strong> — auto-comments token &amp; monthly USD diffs on every PR touching rules or MCP configs.</li>
+          <li><strong>Spend-Spike Alert Daemon</strong> — Slack, Discord &amp; generic Webhook alerts on budget or cache-miss spikes.</li>
+          <li><strong>Executive HTML Spend Dashboard</strong> — self-contained interactive report generator for founders &amp; eng leads.</li>
+          <li><strong>Context Diet Playbook</strong> — concrete before/after patterns to cut agent token burn 40–65%.</li>
+        </ul>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <a class="btn btn-primary" href="https://github.com/sponsors/Scramers" target="_blank" rel="noopener">Get Pro Kit via GitHub Sponsors</a>
+          <a class="btn" href="https://github.com/Scramers/tokenguard/issues/new?title=TokenGuard+Pro+Kit+License+Request" target="_blank" rel="noopener">Request a Pro License (GitHub Issue)</a>
+        </div>
+        <p style="color:var(--muted);margin:10px 0 0;font-size:0.82rem;">
+          Sponsor with the <strong>Solo ($19)</strong> or <strong>Team ($49)</strong> amount and mention &ldquo;TokenGuard Pro Kit&rdquo;, or open a license request issue.
+        </p>
+      </div>
+    </section>
+
+    <section class="guide" aria-label="Related tools">
+      <h2>Related free tools</h2>
+      <div class="related">
+      <a class="card" href="./"><div class="r-title">TokenGuard Calculator &rarr;</div><div class="r-desc">All-in-one cost, cache &amp; bloat calculator for 18+ coding models.</div></a>
+      <a class="card" href="./cursor-mcp-bloat-audit.html"><div class="r-title">Cursor &amp; MCP Bloat Audit &rarr;</div><div class="r-desc">Hidden token tax of .cursorrules, CLAUDE.md, .mdc and mcp.json.</div></a>
+      <a class="card" href="./codex-vs-claude-code-pricing.html"><div class="r-title">Codex vs Claude Code Pricing &rarr;</div><div class="r-desc">21-model 2026 pricing &amp; benchmark table, ranked by your workload.</div></a>
+      </div>
+    </section>
+
+    <section class="faq" id="faq">
+      <h2>Frequently Asked Questions</h2>
+      <div class="faq-grid">
+        <div class="faq-item">
+          <h3>How much does Claude Code cost per month?</h3>
+          <p>It depends on turns per day, context size, output length, model and cache hit rate. With the default settings on this page (80 turns/day, 25,000 context tokens, 60% cache hits, Sonnet 5.5) the simulator shows the monthly API cost for one developer; API usage is billed per token, while subscription plans are a flat monthly fee.</p>
+        </div>
+        <div class="faq-item">
+          <h3>What is a good prompt cache hit rate for Claude Code?</h3>
+          <p>Because Claude Code replays the same system prompt, CLAUDE.md and tool schemas on every turn, well-behaved sessions often reach 80–90% or more cache reads. If your measured hit rate is well below that, look for changing content at the top of the prompt, long idle gaps, or frequent edits to always-loaded files.</p>
+        </div>
+        <div class="faq-item">
+          <h3>How much cheaper are cached input tokens?</h3>
+          <p>Cached reads are priced far below normal input. On Claude Sonnet 5.5, input is $2.00 per million tokens and a cache read is $0.10; on Claude Opus 5.5, input is $4.00 and a cache read is $0.20 (pricing verified Dec 18, 2026).</p>
+        </div>
+        <div class="faq-item">
+          <h3>Which Claude model is cheapest for Claude Code?</h3>
+          <p>Per token, Claude Haiku 5.5 and Haiku 4.5 are the cheapest, Sonnet 5.5 is the balanced option, and Opus 5.5 is the most expensive of the Claude 5.5 family. The comparison bars on this page recompute the monthly cost of the same workload for each Claude model.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Is my Claude Code usage data uploaded?</h3>
+          <p>No. This calculator runs entirely in your browser, and the open-source TokenGuard CLI audits local ~/.claude/projects logs offline.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <div>TokenGuard — Open-Core AI Spend &amp; Context Bloat Auditor (MIT License). Pricing verified Dec 18, 2026.</div>
+    <div>100% Client-Side · Zero Telemetry · <a href="./claude-code-cost-calculator.html">Claude Code Cost</a> · <a href="./cursor-mcp-bloat-audit.html">Cursor &amp; MCP Bloat</a> · <a href="./codex-vs-claude-code-pricing.html">Model Benchmark</a></div>
+  </footer>
+
+  <script>
+    const MODELS = [
+      { id: "claude-opus-5.5", name: "Claude Opus 5.5", provider: "Anthropic", inp: 4.0, out: 20.0, cr: 0.2, cw: 5.0 },
+      { id: "claude-sonnet-5.5", name: "Claude Sonnet 5.5", provider: "Anthropic", inp: 2.0, out: 10.0, cr: 0.1, cw: 2.5 },
+      { id: "claude-opus-4.5", name: "Claude Opus 4.5", provider: "Anthropic", inp: 5.0, out: 25.0, cr: 0.5, cw: 6.25 },
+      { id: "claude-sonnet-4.5", name: "Claude Sonnet 4.5", provider: "Anthropic", inp: 3.0, out: 15.0, cr: 0.3, cw: 3.75 },
+      { id: "claude-haiku-4.5", name: "Claude Haiku 4.5", provider: "Anthropic", inp: 1.0, out: 5.0, cr: 0.1, cw: 1.25 },
+      { id: "claude-haiku-5.5", name: "Claude Haiku 5.5", provider: "Anthropic", inp: 0.1, out: 0.5, cr: 0.01, cw: 0.125 },
+      { id: "gpt-5.4", name: "GPT-5.4", provider: "OpenAI", inp: 2.5, out: 15.0, cr: 0.25, cw: 2.5 },
+      { id: "gpt-5", name: "GPT-5", provider: "OpenAI", inp: 1.25, out: 10.0, cr: 0.125, cw: 1.25 },
+      { id: "gpt-5-mini", name: "GPT-5 mini", provider: "OpenAI", inp: 0.25, out: 2.0, cr: 0.025, cw: 0.25 },
+      { id: "gpt-4.1", name: "GPT-4.1", provider: "OpenAI", inp: 2.0, out: 8.0, cr: 0.5, cw: 2.0 },
+      { id: "gpt-4.1-mini", name: "GPT-4.1 mini", provider: "OpenAI", inp: 0.4, out: 1.6, cr: 0.1, cw: 0.4 },
+      { id: "o3", name: "OpenAI o3", provider: "OpenAI", inp: 2.0, out: 8.0, cr: 0.5, cw: 2.0 },
+      { id: "o4-mini", name: "OpenAI o4-mini", provider: "OpenAI", inp: 1.1, out: 4.4, cr: 0.275, cw: 1.1 },
+      { id: "gemini-2.5-pro", name: "Gemini 2.5 Pro", provider: "Google", inp: 1.25, out: 10.0, cr: 0.125, cw: 1.25 },
+      { id: "gemini-2.5-flash", name: "Gemini 2.5 Flash", provider: "Google", inp: 0.3, out: 2.5, cr: 0.03, cw: 0.3 },
+      { id: "deepseek-v3.2", name: "DeepSeek V3.2", provider: "DeepSeek", inp: 0.28, out: 0.4, cr: 0.028, cw: 0.28 },
+      { id: "deepseek-v3", name: "DeepSeek V3", provider: "DeepSeek", inp: 0.27, out: 1.1, cr: 0.07, cw: 0.27 },
+      { id: "deepseek-r1", name: "DeepSeek R1", provider: "DeepSeek", inp: 0.55, out: 2.19, cr: 0.14, cw: 0.55 },
+      { id: "grok-4", name: "Grok 4", provider: "xAI", inp: 3.0, out: 15.0, cr: 0.75, cw: 3.0 },
+      { id: "grok-4.7", name: "Grok 4.7", provider: "xAI", inp: 2.0, out: 6.0, cr: 0.5, cw: 2.0 },
+      { id: "grok-code-fast", name: "Grok Code Fast", provider: "xAI", inp: 1.0, out: 2.0, cr: 0.2, cw: 1.0 },
+    ];
+
+    function fmtUsd(n) {
+      if (!isFinite(n)) n = 0;
+      return "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+    // Same cost model as the TokenGuard home calculator.
+    function computeMonthlyCost(m, monthlyTurns, ctxTok, userTok, outTok, cacheRate) {
+      const totalCtx = ctxTok * monthlyTurns;
+      const totalUser = userTok * monthlyTurns;
+      const totalOut = outTok * monthlyTurns;
+      const uncached = ((totalCtx + totalUser) / 1e6) * m.inp + (totalOut / 1e6) * m.out;
+      const hit = Math.max(0, Math.min(0.99, cacheRate));
+      const crTok = totalCtx * hit;
+      const cwTok = totalCtx * Math.min(1 - hit, 0.10);
+      const remCtx = Math.max(0, totalCtx - crTok - cwTok);
+      const cached = ((remCtx + totalUser) / 1e6) * m.inp + (crTok / 1e6) * m.cr + (cwTok / 1e6) * m.cw + (totalOut / 1e6) * m.out;
+      return { uncached, cached, savings: Math.max(0, uncached - cached) };
+    }
+    function estimateTokens(text, isJson) {
+      if (!text || !text.trim()) return 0;
+      const cjk = (text.match(/[\u4e00-\u9fff\u3040-\u30ff]/g) || []).length;
+      const nonCjk = text.replace(/[\u4e00-\u9fff\u3040-\u30ff]/g, " ");
+      const cpt = isJson ? 3.1 : 3.7;
+      return Math.max(1, Math.ceil(nonCjk.trim().length / cpt + cjk * 1.15));
+    }
+
+
+    const CLAUDE_IDS = ["claude-opus-5.5", "claude-sonnet-5.5", "claude-haiku-4.5", "claude-sonnet-4.5", "claude-opus-4.5", "claude-haiku-5.5"];
+    const $ = (id) => document.getElementById(id);
+
+    function populate() {
+      const s = $("cc-model");
+      CLAUDE_IDS.forEach((id) => {
+        const m = MODELS.find((x) => x.id === id);
+        s.add(new Option(m.name + " — $" + m.inp.toFixed(2) + " in / $" + m.cr.toFixed(3) + " cache / $" + m.out.toFixed(2) + " out per MTok", m.id));
+      });
+      s.value = "claude-sonnet-5.5";
+    }
+
+    function readState() {
+      return {
+        model: $("cc-model").value,
+        turns: +$("cc-turns").value,
+        team: +$("cc-team").value,
+        ctx: +$("cc-ctx").value,
+        user: +$("cc-user").value,
+        out: +$("cc-out").value,
+        cache: +$("cc-cache").value,
+        target: +$("cc-target").value,
+        days: +$("cc-days").value
+      };
+    }
+
+    function simulate() {
+      const st = readState();
+      $("v-turns").textContent = st.turns;
+      $("v-team").textContent = st.team;
+      $("v-ctx").textContent = st.ctx.toLocaleString();
+      $("v-user").textContent = st.user.toLocaleString();
+      $("v-out").textContent = st.out.toLocaleString();
+      $("v-cache").textContent = st.cache + "%";
+      $("v-target").textContent = st.target + "%";
+      $("v-days").textContent = st.days;
+
+      const monthlyTurns = st.turns * st.days * st.team;
+      const dailyTurns = st.turns * st.team;
+      $("v-monthly-turns").textContent = monthlyTurns.toLocaleString();
+
+      const m = MODELS.find((x) => x.id === st.model) || MODELS[0];
+      $("cc-rates").textContent = "In $" + m.inp.toFixed(2) + " · Cache $" + m.cr.toFixed(3) + " · Write $" + m.cw.toFixed(3) + " · Out $" + m.out.toFixed(2);
+
+      const cur = computeMonthlyCost(m, monthlyTurns, st.ctx, st.user, st.out, st.cache / 100);
+      const tgt = computeMonthlyCost(m, monthlyTurns, st.ctx, st.user, st.out, st.target / 100);
+      const fix = Math.max(0, cur.cached - tgt.cached);
+      const daily = cur.cached / st.days;
+
+      $("k-daily").textContent = fmtUsd(daily);
+      $("k-daily-sub").textContent = st.team > 1 ? "team of " + st.team + ", " + st.cache + "% cache hits" : "at " + st.cache + "% cache hits";
+      $("k-monthly").textContent = fmtUsd(cur.cached);
+      $("k-per-dev").textContent = fmtUsd(cur.cached / st.team) + " / dev / mo";
+      $("k-fix").textContent = fmtUsd(fix);
+      $("k-fix-sub").textContent = st.target > st.cache
+        ? st.cache + "% → " + st.target + "% hit rate"
+        : "target is not above current";
+      $("k-nocache").textContent = fmtUsd(cur.uncached);
+      $("k-target").textContent = fmtUsd(tgt.cached);
+      $("k-target-sub").textContent = "at " + st.target + "% cache hits";
+      $("k-turn").textContent = "$" + (monthlyTurns ? cur.cached / monthlyTurns : 0).toFixed(4);
+
+      const rows = CLAUDE_IDS.map((id) => {
+        const mm = MODELS.find((x) => x.id === id);
+        return { m: mm, cost: computeMonthlyCost(mm, monthlyTurns, st.ctx, st.user, st.out, st.cache / 100).cached };
+      }).sort((a, b) => b.cost - a.cost);
+      const maxCost = Math.max(0.0001, rows[0].cost);
+      $("cc-bars").innerHTML = rows.map((r) => {
+        const sel = r.m.id === m.id;
+        const w = Math.max(1.5, (r.cost / maxCost) * 100);
+        return '<div class="bar-item"><div class="bar-name' + (sel ? ' selected' : '') + '">' + esc(r.m.name) + '</div>' +
+          '<div class="bar-track"><div class="bar-fill' + (sel ? ' selected' : '') + '" style="width:' + w.toFixed(1) + '%"></div></div>' +
+          '<div class="bar-cost">' + fmtUsd(r.cost) + '</div></div>';
+      }).join("");
+
+      const advice = [];
+      if (st.target > st.cache && fix > 0) {
+        advice.push({ level: "warn", title: "Cache misses cost you about " + fmtUsd(fix) + " / month",
+          right: Math.round((fix / Math.max(cur.cached, 1e-9)) * 100) + "% of bill",
+          body: "Raising the hit rate from " + st.cache + "% to " + st.target + "% would bring monthly spend to " + fmtUsd(tgt.cached) + ". Keep CLAUDE.md, MCP configs and tool order stable, and avoid timestamps at the top of the prompt." });
+      } else {
+        advice.push({ level: "ok", title: "Current hit rate already meets or beats the target",
+          right: st.cache + "% hits",
+          body: "Cache savings vs. no caching: " + fmtUsd(cur.savings) + " / month. Next lever: reduce always-loaded context size." });
+      }
+      const lean = computeMonthlyCost(m, monthlyTurns, Math.round(st.ctx * 0.6), st.user, st.out, st.cache / 100).cached;
+      advice.push({ level: "", title: "If context were 40% smaller (" + Math.round(st.ctx * 0.6).toLocaleString() + " tokens / turn)",
+        right: fmtUsd(lean) + " / mo",
+        body: "Trim CLAUDE.md and unused MCP servers — see the <a href=\"./cursor-mcp-bloat-audit.html\">Cursor &amp; MCP bloat audit</a>." });
+      $("cc-advice").innerHTML = advice.map((f) =>
+        '<div class="finding ' + f.level + '"><div class="finding-head"><span>' + f.title + '</span><span class="mono">' + f.right + '</span></div>' +
+        '<div style="color:var(--muted);">' + f.body + '</div></div>').join("");
+    }
+
+    function copyShareLink() {
+      const st = readState();
+      const q = new URLSearchParams({ m: st.model, t: st.turns, d: st.team, c: st.ctx, u: st.user, o: st.out, h: st.cache, g: st.target, w: st.days });
+      const url = location.origin + location.pathname + "#" + q.toString();
+      const btn = $("btn-share");
+      const done = () => { btn.textContent = "Link Copied!"; setTimeout(() => { btn.textContent = "Copy Share Link"; }, 1600); };
+      try { history.replaceState(null, "", "#" + q.toString()); } catch (e) {}
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(done, () => { btn.textContent = "Copy failed"; });
+      } else { done(); }
+    }
+
+    function restoreFromHash() {
+      if (!location.hash || location.hash.length < 2) return;
+      const p = new URLSearchParams(location.hash.slice(1));
+      const map = { m: "cc-model", t: "cc-turns", d: "cc-team", c: "cc-ctx", u: "cc-user", o: "cc-out", h: "cc-cache", g: "cc-target", w: "cc-days" };
+      Object.keys(map).forEach((k) => {
+        if (!p.has(k)) return;
+        const el = $(map[k]);
+        if (k === "m") { if (CLAUDE_IDS.indexOf(p.get(k)) >= 0) el.value = p.get(k); }
+        else if (/^\d+$/.test(p.get(k))) el.value = p.get(k);
+      });
+    }
+
+    populate();
+    restoreFromHash();
+    simulate();
+
+  </script>
+</body>
+</html>

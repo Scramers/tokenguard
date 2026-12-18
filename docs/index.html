@@ -9,8 +9,8 @@
   <meta property="og:title" content="TokenGuard — AI Coding Spend & MCP Context Bloat Calculator (2026)" />
   <meta property="og:description" content="Calculate Claude, GPT-5, Gemini 2.5, DeepSeek & Grok coding spend with prompt caching, and audit mcp.json or .cursorrules token bloat 100% locally in your browser." />
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://Scramers.github.io/tokenguard/" />
-  <link rel="canonical" href="https://Scramers.github.io/tokenguard/" />
+  <meta property="og:url" content="https://scramers.github.io/tokenguard/" />
+  <link rel="canonical" href="https://scramers.github.io/tokenguard/" />
   <meta name="twitter:card" content="summary_large_image" />
   <script type="application/ld+json">
   {
@@ -205,19 +205,66 @@
       .nav-links a.hide-sm { display: none; }
       .bar-item { grid-template-columns: 118px 1fr 70px; }
     }
+
+    /* SEO page additions */
+    .nav-links a.current { color: var(--text); font-weight: 600; }
+    .nav-links a.btn { color: var(--text); }
+    .guide { padding: 8px 0 12px; }
+    .guide h2 { font-size: 1.35rem; margin: 26px 0 10px; }
+    .guide h3 { font-size: 1.02rem; margin: 18px 0 6px; }
+    .guide p, .guide li { color: var(--muted); font-size: 0.93rem; }
+    .guide strong { color: var(--text); }
+    .guide code { font-family: var(--mono); font-size: 0.86em; color: var(--text); }
+    .related { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 8px 0 30px; }
+    .related a.card { display: block; color: var(--text); }
+    .related a.card:hover { border-color: var(--accent); text-decoration: none; }
+    .related .r-title { font-weight: 700; margin-bottom: 4px; }
+    .related .r-desc { color: var(--muted); font-size: 0.85rem; }
+    table.bench { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    table.bench th, table.bench td { padding: 8px 8px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+    table.bench th { color: var(--muted); font-weight: 600; font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.03em; cursor: pointer; }
+    table.bench th.sorted { color: var(--accent); }
+    table.bench td.l, table.bench th.l { text-align: left; }
+    table.bench td.mono { font-family: var(--mono); }
+    table.bench tr.top td { background: rgba(52, 211, 153, 0.07); }
+    .table-scroll { overflow-x: auto; }
+    .rank { display: inline-block; min-width: 22px; font-family: var(--mono); color: var(--muted); }
+    .tag { font-size: 0.72rem; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); margin-left: 6px; }
+    .seg { display: inline-flex; background: var(--bg); border: 1px solid var(--border); padding: 3px; border-radius: 8px; gap: 3px; }
+    .seg button { padding: 6px 11px; border-radius: 6px; border: none; background: transparent; color: var(--muted); font-weight: 600; font-size: 0.82rem; cursor: pointer; }
+    .seg button.active { background: var(--surface-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--border); }
+    .note { font-size: 0.8rem; color: var(--muted); margin-top: 6px; }
+    .srclist { margin: 8px 0 0; padding-left: 18px; }
+    .srclist li { margin-bottom: 4px; }
+    @media (max-width: 860px) {
+      .related { grid-template-columns: 1fr; }
+      header .nav { height: auto; min-height: 56px; flex-wrap: wrap; padding: 10px 0; gap: 8px 14px; }
+      .nav-links { flex-wrap: wrap; gap: 8px 14px; font-size: 0.84rem; }
+      .nav-links a.hide-sm { display: inline; }
+    }
+
+    .grid-2 > *, .cta-grid > *, .kpis > * { min-width: 0; }
+    pre.code { max-width: 100%; }
+
+    .finding-head { flex-wrap: wrap; }
+    .finding-head > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+    .finding-head > span.mono { white-space: nowrap; }
+
   </style>
 </head>
 <body>
   <header>
     <div class="wrap nav">
-      <div class="brand">
+      <a class="brand" href="./">
         <span class="brand-badge">TG</span>
         <span>TokenGuard</span>
-      </div>
-      <nav class="nav-links">
-        <a href="#tools" class="hide-sm">Calculators</a>
-        <a href="#cli" class="hide-sm">Open-Source CLI</a>
-        <a href="#faq" class="hide-sm">FAQ</a>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="./" class="current" aria-current="page">Calculator</a>
+        <a href="./claude-code-cost-calculator.html">Claude Code Cost</a>
+        <a href="./cursor-mcp-bloat-audit.html">Cursor &amp; MCP Bloat</a>
+        <a href="./codex-vs-claude-code-pricing.html">Model Benchmark</a>
+        <a href="https://github.com/Scramers/tokenguard" target="_blank" rel="noopener">GitHub</a>
         <a href="#pro" class="btn">Pro Kit ($19)</a>
       </nav>
     </div>
@@ -398,11 +445,20 @@ tokenguard mcp ~/.cursor/mcp.json</pre>
         </ul>
         <div style="display:flex;gap:10px;flex-wrap:wrap;">
           <a class="btn btn-primary" href="https://github.com/sponsors/Scramers" target="_blank" rel="noopener">Get Pro Kit via GitHub Sponsors</a>
-          <a class="btn" href="https://github.com/Scramers/tokenguard/issues/new?title=TokenGuard%20Pro%20Kit%20license%20request" target="_blank" rel="noopener">Request a Pro License (GitHub Issue)</a>
+          <a class="btn" href="https://github.com/Scramers/tokenguard/issues/new?title=TokenGuard+Pro+Kit+License+Request" target="_blank" rel="noopener">Request a Pro License (GitHub Issue)</a>
         </div>
         <p style="color:var(--muted);margin:10px 0 0;font-size:0.82rem;">
           Sponsor with the <strong>Solo ($19)</strong> or <strong>Team ($49)</strong> amount and mention &ldquo;TokenGuard Pro Kit&rdquo;, or open a license request issue. Dedicated checkout link coming soon.
         </p>
+      </div>
+    </section>
+
+    <section class="guide" aria-label="Related tools">
+      <h2>Related free tools</h2>
+      <div class="related">
+      <a class="card" href="./claude-code-cost-calculator.html"><div class="r-title">Claude Code Cost Calculator &rarr;</div><div class="r-desc">Daily/monthly Claude Code spend and prompt-cache hit-rate simulator.</div></a>
+      <a class="card" href="./cursor-mcp-bloat-audit.html"><div class="r-title">Cursor &amp; MCP Bloat Audit &rarr;</div><div class="r-desc">Hidden token tax of .cursorrules, CLAUDE.md, .mdc and mcp.json.</div></a>
+      <a class="card" href="./codex-vs-claude-code-pricing.html"><div class="r-title">Codex vs Claude Code Pricing &rarr;</div><div class="r-desc">21-model 2026 pricing &amp; benchmark table, ranked by your workload.</div></a>
       </div>
     </section>
 
@@ -432,7 +488,7 @@ tokenguard mcp ~/.cursor/mcp.json</pre>
 
   <footer class="wrap">
     <div>TokenGuard — Open-Core AI Spend &amp; Context Bloat Auditor (MIT License). Pricing verified Dec 18, 2026.</div>
-    <div>100% Client-Side · Zero Telemetry · Built for Engineering Teams</div>
+    <div>100% Client-Side · Zero Telemetry · <a href="./claude-code-cost-calculator.html">Claude Code Cost</a> · <a href="./cursor-mcp-bloat-audit.html">Cursor &amp; MCP Bloat</a> · <a href="./codex-vs-claude-code-pricing.html">Model Benchmark</a></div>
   </footer>
 
   <script>
