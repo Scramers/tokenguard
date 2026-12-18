@@ -93,9 +93,9 @@ Override or add custom enterprise rates anytime with `TOKENGUARD_PRICING_FILE=/p
 
 > **Need automated PR Cost-Gates, Slack/Discord spend-spike alerts, and Executive HTML dashboards?**
 > Get the **TokenGuard Pro Kit** ($19 Solo / $49 Team — one-time purchase, self-hosted, zero SaaS lock-in):
-> - **Via GitHub Sponsors:** sponsor at https://github.com/sponsors/Scramers with the Solo ($19) or Team ($49) amount and mention "TokenGuard Pro Kit".
-> - **Direct license inquiry:** [open a Pro Kit license request issue](https://github.com/Scramers/tokenguard/issues/new?title=TokenGuard%20Pro%20Kit%20license%20request) and we will reply with payment & delivery details.
-> Dedicated checkout link: coming soon.
+> - **Buy the Solo Pro Kit ($19), instant download via PayPal & card:** [Buy Pro Kit — $19 (Instant Download · PayPal & Card)](https://payhip.com/b/K1UtM)
+> - **Team ($49) licenses / invoices:** [open a Pro Kit license request issue](https://github.com/Scramers/tokenguard/issues/new?title=TokenGuard%20Pro%20Kit%20license%20request) and we will reply with payment & delivery details.
+> Direct payment: Base USDC `0x87c372788808f03E7250a335497EF3236aC949b2` · PayPal `zgj7334@gmail.com`
 
 ---
 
